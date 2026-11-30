@@ -5,6 +5,18 @@ text of its release on GitHub, so it's written for people who use the plugin.
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.6.0
+
+Heft now runs on macOS too, as a VST3 and an Audio Unit, and has a new look. No change to
+the sound on Windows.
+
+- **macOS:** VST3 and Audio Unit (the format Logic and GarageBand use), in one download
+  for Apple Silicon and Intel Macs with macOS 12 or later. Heft isn't notarized by Apple,
+  so macOS blocks it until you run one command in Terminal; the install steps of the
+  release show it. Presets go to `Documents/Heft/Presets`, as on Windows, and GarageBand
+  uses the same folder.
 - **New look:** black and white, with solid white knobs, Fatness on its own at the top,
   and thin horizontal meters. The preset list and the dialogs match it. The saturation
   curve display is gone. The sound, presets and saved projects are unchanged.
