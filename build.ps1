@@ -61,7 +61,21 @@ function Get-Pluginval {
     New-Item -ItemType Directory -Force $pluginvalDir | Out-Null
     $zip = Join-Path $pluginvalDir 'pluginval_Windows.zip'
     $ProgressPreference = 'SilentlyContinue'
-    Invoke-WebRequest -Uri $pluginvalUrl -OutFile $zip -UseBasicParsing
+
+    # GitHub's download servers sometimes turn a request down once (e.g. "618 jwt:expired");
+    # each new try asks GitHub for a fresh link.
+    for ($try = 1; ; $try++) {
+        try {
+            Invoke-WebRequest -Uri $pluginvalUrl -OutFile $zip -UseBasicParsing
+            break
+        }
+        catch {
+            if ($try -ge 3) { Fail "Couldn't download pluginval from $pluginvalUrl ($($_.Exception.Message))" }
+            Write-Host "Download failed, trying again in 10 s ($($_.Exception.Message))"
+            Start-Sleep -Seconds 10
+        }
+    }
+
     Expand-Archive -Path $zip -DestinationPath $pluginvalDir -Force
 }
 
