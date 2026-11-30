@@ -7,7 +7,7 @@ if(CMAKE_HOST_APPLE)
     set(CMAKE_OSX_DEPLOYMENT_TARGET 12.0)
 endif()
 
-project(Heft VERSION 0.5.0 LANGUAGES C CXX)
+project(Heft VERSION 0.6.0 LANGUAGES C CXX)
 
 # Link the C++ runtime statically: the .vst3 does not depend on the Visual C++
 # DLLs and runs on any 64-bit Windows.
