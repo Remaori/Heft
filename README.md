@@ -3,14 +3,15 @@
 [![Build](https://github.com/Remaori/Heft/actions/workflows/build.yml/badge.svg)](https://github.com/Remaori/Heft/actions/workflows/build.yml)
 [![Latest release](https://img.shields.io/github/v/release/Remaori/Heft)](https://github.com/Remaori/Heft/releases/latest)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
-![Format: VST3](https://img.shields.io/badge/format-VST3-orange.svg)
-![Platform: Windows x64](https://img.shields.io/badge/platform-Windows%20x64-0078D6.svg)
+![Formats: VST3 | AU](https://img.shields.io/badge/formats-VST3%20%7C%20AU-orange.svg)
+![Platforms: Windows x64 | macOS 12+](https://img.shields.io/badge/platforms-Windows%20x64%20%7C%20macOS%2012%2B-0078D6.svg)
 [![JUCE 9.0.4](https://img.shields.io/badge/JUCE-9.0.4-8DC63F.svg)](https://juce.com)
 ![C++20](https://img.shields.io/badge/C%2B%2B-20-00599C.svg)
 [![pluginval: strictness 10](https://img.shields.io/badge/pluginval-strictness%2010-brightgreen.svg)](https://github.com/Tracktion/pluginval)
 
-VST3 plugin (Windows, 64-bit, stereo) that makes a sound feel thicker, denser
-and louder with just a few controls. Built with JUCE 9.0.4 + CMake.
+A plugin (VST3 on Windows 64-bit; VST3 and Audio Unit on macOS 12 or later, Apple Silicon
+and Intel) that makes a sound feel thicker, denser and louder with just a few controls.
+Built with JUCE 9.0.4 + CMake.
 
 <p align="center"><img src="docs/screenshot.png" alt="Heft UI" width="640"></p>
 
@@ -39,15 +40,19 @@ dry signal → output gain → soft clipper (4x oversampled) → safety clip.
 - **Level Match** applies the ITU-R BS.1770 K-weighting filters before measuring over
   0.4 s, so it is close to momentary loudness (LUFS). Bass-heavy material is matched by
   how loud it sounds, not by its raw energy.
-- **Bypass**: when the host bypasses Heft, it crossfades (30 ms) to the time-aligned dry
-  signal instead of cutting, so there's no click. The chain keeps running while bypassed.
+- **Bypass**: when the host bypasses Heft through the plugin's own bypass (VST3 or Audio
+  Unit), it crossfades (30 ms) to the time-aligned dry signal instead of cutting, so there's
+  no click. The chain keeps running while bypassed. In REAPER, the FX enable checkbox (and
+  its bypass envelope) switches the plugin off without going through it, so it can click:
+  for a clean switch, use Heft's own **Bypass** parameter (with the VST3, it's in the list
+  of parameters and can be automated).
 
 ### Interface
 
 - **Meters**: input and output peak levels (IN / OUT) and the compressor's gain
   reduction (GR) with a numeric readout.
 - **Level Match readout**: with Level Match on, the switch shows the correction being applied.
-- **Knobs**: double-click (or Alt+click) to reset, click the value to type an exact number.
+- **Knobs**: double-click (or Alt/Option+click) to reset, click the value to type an exact number.
   Hover any control for a tooltip.
 - **Resizable**: drag the bottom-right corner (75 %–200 %). The size is saved with the project.
 
@@ -55,7 +60,8 @@ dry signal → output gain → soft clipper (4x oversampled) → safety clip.
 
 Heft has its own presets and an A/B comparator in the bar at the top. They don't
 depend on your DAW's preset system, so they work the same in REAPER, Ableton Live,
-FL Studio, Bitwig, Cubase, Studio One or any other VST3 host.
+FL Studio, Bitwig, Cubase, Studio One, Logic, GarageBand or any other VST3 or Audio Unit
+host.
 
 ### The preset bar
 
@@ -64,7 +70,7 @@ FL Studio, Bitwig, Cubase, Studio One or any other VST3 host.
 | **◀ / ▶** | Previous / next preset (factory, then yours), wrapping around at the ends. |
 | **Name** | Click for the list: *Factory* presets, then *User* presets. A **\*** after the name means the knobs no longer match the preset; move them back and it goes away. |
 | **Save** | Saves your changes into the current user preset. On a factory preset, *Default* or *Untitled*, it asks for a name instead. |
-| **⋯** | *Save as…*, *Rename…*, *Delete…* (to the Recycle Bin), *Import…* and *Open presets folder*. Rename and Delete only work on your own presets. |
+| **⋯** | *Save as…*, *Rename…*, *Delete…* (to the Recycle Bin, or the Trash on macOS), *Import…* and *Open presets folder*. Rename and Delete only work on your own presets. |
 
 You can also drop `.heftpreset` files onto Heft's window to import them (some DAWs
 keep drops to themselves; then use *Import…*).
@@ -76,11 +82,14 @@ tool, so loading a preset never turns it on or off) and not the window size.
 
 ### Where presets live and how to share them
 
-- Your presets are files in **`Documents\Heft\Presets`**, one `.heftpreset` per preset.
-  The file name is the preset name. *Open presets folder* opens it.
+- Your presets are files in **`Heft/Presets`** inside your Documents folder
+  (`Documents\Heft\Presets` on Windows, `~/Documents/Heft/Presets` on macOS), one
+  `.heftpreset` per preset. The file name is the preset name. *Open presets folder* opens it.
+- The VST3 and the Audio Unit use the same folder, and so does GarageBand: a preset saved
+  there shows up in REAPER and the other way round.
 - To share one, send the file. To use a preset someone sent you, *Import…* it (or
   just copy it into the folder; it shows up the next time you open the list).
-- The format is plain UTF-8 XML, readable in Notepad. Values are in real units:
+- The format is plain UTF-8 XML, readable in any text editor. Values are in real units:
 
   ```xml
   <HeftPreset formatVersion="1" pluginVersion="0.4.0">
@@ -98,12 +107,12 @@ tool, so loading a preset never turns it on or off) and not the window size.
 
 ### Factory presets
 
-They're built into the plugin, so they appear even if only `Heft.vst3` is copied,
+They're built into the plugin, so they appear even if only `Heft.vst3` (or `Heft.component`) is copied,
 and they can't be overwritten from Heft. **Default** (Fatness 25 %, Color 50 %,
 Mix 100 %, Output 0 dB, Clipper off) is always first.
 
-To add one: set Heft up in your DAW, save it as a user preset, copy the file from
-`Documents\Heft\Presets` to `Presets/Factory/` in this repository, and rebuild. Name
+To add one: set Heft up in your DAW, save it as a user preset, copy the file from your
+presets folder to `Presets/Factory/` in this repository, and rebuild. Name
 the files `01 Name.heftpreset`, `02 Name.heftpreset`… to choose the order; the
 number isn't shown. *Parallel* is provisional: it will be tuned again by ear,
 together with the rest of the factory presets.
@@ -138,18 +147,30 @@ knobs are at their defaults, otherwise *Untitled*.
 
 ## Download
 
-Get the latest version from [**Releases**](https://github.com/Remaori/Heft/releases/latest):
-download `Heft-vX.Y.Z-Windows-x64.zip`, unzip it and copy the `Heft.vst3` folder into
-your VST3 folder (see [Add the folder to REAPER](#add-the-folder-to-reaper-once)).
+Get the latest version from [**Releases**](https://github.com/Remaori/Heft/releases/latest).
+Its notes have the install steps for each system.
+
+- **Windows:** download `Heft-vX.Y.Z-Windows-x64.zip`, unzip it and copy the `Heft.vst3`
+  folder into your VST3 folder (see [Add the folder to REAPER](#add-the-folder-to-reaper-windows-once)).
+- **macOS:** download `Heft-vX.Y.Z-macOS-Universal.zip` and open it. Copy `Heft.vst3` to
+  `~/Library/Audio/Plug-Ins/VST3` and `Heft.component` (the Audio Unit, the one Logic and
+  GarageBand use) to `~/Library/Audio/Plug-Ins/Components`. Heft isn't notarized by Apple,
+  so macOS blocks it until you run this in Terminal (before opening your DAW):
+
+  ```sh
+  xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/Heft.vst3
+  xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/Components/Heft.component
+  ```
 
 Development builds of every push to `main` are available from the
 [Build workflow](https://github.com/Remaori/Heft/actions/workflows/build.yml): open the
-most recent green run and download **Heft-VST3-Windows-x64** (you need to be signed in
-to GitHub; these builds expire after 90 days).
+most recent green run and download **Heft-VST3-Windows-x64** or **Heft-macOS-Universal**
+(you need to be signed in to GitHub; these builds expire after 90 days). The macOS one is
+a zip inside a zip, and needs the same `xattr` commands.
 
 ## Build from source
 
-Requirements: Windows 10/11 x64, [Git](https://git-scm.com), and Visual Studio 2019
+On **Windows** you need Windows 10/11 x64, [Git](https://git-scm.com), and Visual Studio 2019
 or later (or the free *Build Tools for Visual Studio*) with the **Desktop development
 with C++** workload, which includes CMake. JUCE is downloaded automatically.
 
@@ -164,7 +185,7 @@ set `"C_Cpp.default.configurationProvider": "ms-vscode.cmake-tools"`. CMake Tool
 `CMakePresets.json` (same `build` folder as `build.bat`), so IntelliSense sees the same
 settings as the real build. Visual Studio picks up the preset automatically.
 
-### Build, validate and install
+### Build, validate and install (Windows)
 
 Double-click **`build.bat`**. It does everything: builds in Release, validates
 with pluginval (strictness 10) and installs to `%USERPROFILE%\VST3\Heft.vst3`.
@@ -184,6 +205,38 @@ powershell -ExecutionPolicy Bypass -File build.ps1 -Host           # only build 
 If REAPER is open with the plugin loaded, the script stops and tells you
 (Windows won't let you replace a DLL that is in use).
 
+### Build, validate and install (macOS)
+
+You need [Xcode](https://apps.apple.com/app/xcode/id497799835) (open it once after
+installing it), CMake 3.22 or later (`brew install cmake`, with [Homebrew](https://brew.sh))
+and, on Apple Silicon, Rosetta (`softwareupdate --install-rosetta`) to test the Intel code.
+JUCE is downloaded automatically.
+
+```sh
+git clone https://github.com/Remaori/Heft.git
+cd Heft
+./build.sh
+```
+
+`build.sh` does the same as `build.ps1`, for both formats: it builds the VST3 and the Audio
+Unit in Release for Apple Silicon and Intel (macOS 12 or later), checks the architectures,
+the minimum macOS and the signatures, validates them with pluginval (strictness 10) and auval,
+and installs them to `~/Library/Audio/Plug-Ins/VST3` and `~/Library/Audio/Plug-Ins/Components`.
+macOS only finds an Audio Unit once it's installed, so it's validated there and removed again
+if anything fails.
+
+```sh
+./build.sh                    # everything
+./build.sh --strictness 5     # faster validation
+./build.sh --measure          # also measure the sound and run the unit tests (Apple Silicon and Intel)
+./build.sh --skip-validation  # build and install only
+./build.sh --clean            # from scratch (re-downloads JUCE)
+./build.sh --install-dir DIR  # install the VST3 somewhere else
+```
+
+The architectures and the minimum macOS are set at the top of `CMakeLists.txt`. After
+changing them there, a normal `./build.sh` is enough: no `--clean` needed.
+
 ### Publishing a new version
 
 A tag never publishes anything by itself: it creates a **draft** release, which nobody
@@ -195,20 +248,24 @@ test by hand, is in [docs/RELEASING.md](docs/RELEASING.md).
    commit both. That section becomes the text of the release; without it, no draft is created.
 2. Tag the commit and push both:
 
-   ```powershell
+   ```sh
    git tag v0.4.2
    git push origin main v0.4.2
    ```
 
-3. GitHub Actions builds and validates the plugin and creates a draft release with the
-   zipped `Heft.vst3`. If the tag doesn't match the version in `CMakeLists.txt`, that
-   step fails and no draft is created.
-4. On GitHub, open **Releases**, download the zip from the draft, install it and test it
-   in REAPER.
+3. GitHub Actions builds and validates the plugin on Windows and macOS and, if both pass,
+   creates a draft release with a zip for each. If the tag doesn't match the version in
+   `CMakeLists.txt`, that step fails and no draft is created.
+4. On GitHub, open **Releases**, download the zips from the draft, install them and test
+   them (REAPER, and GarageBand on macOS).
 5. If everything works, edit the draft and press **Publish release**. If not, delete the
    draft and the tag, fix the problem and start again.
 
-## Add the folder to REAPER (once)
+## Add the folder to REAPER (Windows, once)
+
+On macOS there's nothing to add: REAPER already looks in `~/Library/Audio/Plug-Ins/VST3`
+and finds Audio Units by itself. After installing Heft the first time, use REAPER →
+**Settings** (Cmd+,) → **Plug-ins → VST → Re-scan**. On Windows:
 
 1. REAPER → **Options → Preferences** (Ctrl+P) → **Plug-ins → VST**.
 2. Under **VST plug-in paths**, click **Edit path list… → Add path…** and pick
@@ -237,7 +294,11 @@ After rebuilding, just close and reopen REAPER. If you changed parameters
 
 ## Testing in a second host
 
-Besides REAPER, Heft can be tried in JUCE's **AudioPluginHost**, a small free host that
+On macOS, the easiest second host is **GarageBand** (free on the App Store), with the Audio
+Unit: in a track's **Plug-ins** area, pick **Audio Units → Remaori → Heft**. Then check that
+the state comes back, as in step 5 below, by saving, closing and reopening the project.
+
+On Windows, besides REAPER, Heft can be tried in JUCE's **AudioPluginHost**, a small free host that
 comes with the JUCE source code this project already downloads. It's useful to check
 that presets, A/B and the saved state also work outside REAPER.
 
@@ -265,7 +326,8 @@ that presets, A/B and the saved state also work outside REAPER.
 
 ```
 CMakeLists.txt            Project: JUCE version (GIT_TAG 9.0.4), plugin name and codes
-build.ps1 / build.bat     Build + validate + install
+build.ps1 / build.bat     Build + validate + install (Windows)
+build.sh                  The same on macOS, for the VST3 and the Audio Unit
 Source/
   Tuning.h                ★ EVERY number that defines the sound
   Parameters.h            Parameters: names, ranges and defaults; presetParamIds (what a preset stores)
@@ -279,7 +341,7 @@ Source/
   DSP/Compressor.h        1. Linked compressor, peak detector, soft knee, makeup
   DSP/TiltFilter.h        2 and 5. Pre-emphasis tilt EQ and its exact inverse
   DSP/Saturator.h         3. Asymmetric tanh (even harmonics)
-                          4. The 4x oversampling is juce::dsp::Oversampling (in PluginProcessor)
+  DSP/Oversampler.h       4. The 4x oversampling (saturation, dry path and clipper)
   DSP/DcBlocker.h         6. 5 Hz DC-blocking filter
   DSP/LevelMatcher.h      7. Level matcher (K-weighted loudness)
   DSP/KWeighting.h        7. ITU-R BS.1770 K-weighting filters used by the level matcher
@@ -288,14 +350,15 @@ Source/
   Presets/PresetManager.* Preset list, load/save/rename/delete/import, A/B, project state
 Presets/Factory/          Factory presets (.heftpreset), compiled into the plugin
 Fonts/                    Inter, the UI font, compiled into the plugin (licence: Fonts/OFL.txt)
-tests/Measure.cpp         HeftMeasure: loads the VST3 and measures it (build.ps1 -Measure)
-tests/Tests.cpp           HeftTests: unit tests for presets, A/B and project state (build.ps1 -Measure)
-.github/workflows/        GitHub Actions: build + pluginval + HeftMeasure + HeftTests; releases on v* tags
+tests/Measure.cpp         HeftMeasure: loads the VST3 (or the AU) and measures it (build.ps1 -Measure, build.sh --measure)
+tests/Tests.cpp           HeftTests: unit tests for presets, A/B and project state (same options)
+.github/workflows/        GitHub Actions: build + pluginval + HeftMeasure + HeftTests on Windows and macOS
+                          (+ auval); releases on v* tags
 docs/screenshot.png       UI screenshot used in this README
 CHANGELOG.md              What changed in each version (also the text of each release)
 docs/RELEASING.md         Checklist for publishing a version
 LICENSE                   GNU AGPL v3
-THIRD_PARTY_NOTICES.txt   Licenses of the third-party code inside the plugin binary
+THIRD_PARTY_NOTICES.txt   Licenses of the third-party code inside the plugin binaries
 ```
 
 ## Which numbers to change (all in `Source/Tuning.h`)
@@ -317,15 +380,23 @@ THIRD_PARTY_NOTICES.txt   Licenses of the third-party code inside the plugin bin
 | Oversampling factor (clipper) | `clipperOversamplingFactorLog2` | 2 (4x) → 1 (2x: less latency, more aliasing) |
 | Bypass crossfade length | `bypassFadeSec` | 0.03 s |
 
-After each change: `build.bat` (or `build.ps1 -Measure` to see the
-measurements) and reopen REAPER.
+After each change: `build.bat` or `./build.sh` (`build.ps1 -Measure` or
+`./build.sh --measure` to see the measurements) and reopen REAPER.
 
 To prove that a code change leaves the sound alone, render fixed signals with the build
-from before the change and compare after it (a change to `Tuning.h` is meant to fail this):
+from before the change and compare after it (a change to `Tuning.h` is meant to fail this).
+On Windows:
 
 ```powershell
 build\HeftMeasure_artefacts\Release\HeftMeasure.exe build\Heft_artefacts\Release\VST3\Heft.vst3 --null-render build\null\before
 build\HeftMeasure_artefacts\Release\HeftMeasure.exe build\Heft_artefacts\Release\VST3\Heft.vst3 --null-compare build\null\before
+```
+
+On macOS:
+
+```sh
+build/HeftMeasure_artefacts/Release/HeftMeasure build/Heft_artefacts/Release/VST3/Heft.vst3 --null-render build/null/before
+build/HeftMeasure_artefacts/Release/HeftMeasure build/Heft_artefacts/Release/VST3/Heft.vst3 --null-compare build/null/before
 ```
 
 ## Reference measurements (HeftMeasure, 48 kHz)
@@ -349,13 +420,14 @@ build\HeftMeasure_artefacts\Release\HeftMeasure.exe build\Heft_artefacts\Release
 - CPU (one core, 48 kHz, 512-sample blocks): about 1.9 % with the defaults and 2.8 % with
   everything on (Mix below 100 %, clipper, Level Match); 1.7 / 2.5 % at 44.1 kHz with
   64-sample blocks and 3.7 / 5.4 % at 96 kHz with 128-sample blocks. Measured on the
-  development PC; your numbers will differ.
+  Windows development PC; your numbers will differ.
 
 ## Known limitations
 
 - **Limited real-world testing**: it is validated automatically with pluginval
-  (strictness 10) and with HeftMeasure, which loads it like a host, but it has only
-  been tried briefly in REAPER and not in other DAWs.
+  (strictness 10, and auval on macOS) and with HeftMeasure, which loads it like a host,
+  but it has only been tried briefly in REAPER (Windows and macOS) and GarageBand, not in
+  other DAWs.
 - **The sound is not tuned by ear yet**: the values were set with synthetic signals
   (sines, a synthetic kick). What sounds "right" is up to you, in `Tuning.h`.
 - **True peak isn't guaranteed**: the clipper guarantees sample peaks (≤ 0 dBFS). It
@@ -384,12 +456,17 @@ build\HeftMeasure_artefacts\Release\HeftMeasure.exe build\Heft_artefacts\Release
   screenshots; they still need trying in REAPER and at least one other host.
 - The GR meter shows the compressor only; the saturation also lowers peaks, which the
   meter doesn't count.
-- The bypass crossfade only applies when the host uses the plugin's own VST3 bypass. If a
-  host bypasses by simply not calling the plugin, the switch is up to the host.
+- The bypass crossfade only applies when the host uses the plugin's own bypass (VST3 or
+  Audio Unit). If a host bypasses on its own, like REAPER's FX enable checkbox, the switch
+  is up to the host and can click.
 - While bypassed, Heft keeps processing (that's what makes the crossfade possible), so it
   uses the same CPU as when active.
-- The CPU figures come from HeftMeasure on the development PC, not from inside REAPER.
-- Windows x64 only; not code-signed.
+- The CPU figures come from HeftMeasure on the Windows development PC, not from inside REAPER.
+- Windows: not code-signed. macOS: not notarized by Apple (see [Download](#download) for
+  the command that lets macOS load it), needs macOS 12 or later, and the Intel code is only
+  tested under Rosetta on Apple Silicon, not on an Intel Mac.
+- The output isn't guaranteed to be bit-identical across systems: Apple Silicon and Intel
+  differ by up to about −100 dBFS, and macOS and Windows haven't been compared.
 
 ## License
 
@@ -399,8 +476,8 @@ Heft is free software: you can redistribute it and/or modify it under the terms 
 the GNU Affero General Public License, version 3. See [LICENSE](LICENSE).
 
 It is built with [JUCE](https://juce.com), which is used under its AGPLv3 license.
-The plugin binary also contains third-party code (the VST 3 SDK and the image and
-text libraries bundled with JUCE) and the Inter font. Their licenses are reproduced in
+The plugin binaries also contain third-party code (the VST 3 SDK, the image and text
+libraries bundled with JUCE and, in the Audio Unit, Apple's AudioUnitSDK) and the Inter font. Their licenses are reproduced in
 [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt), which ships inside every release zip.
 This software is based in part on the work of the Independent JPEG Group.
 
