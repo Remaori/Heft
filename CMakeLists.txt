@@ -1,10 +1,24 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(Heft VERSION 0.5.0 LANGUAGES C CXX)
+# Apple Silicon and Intel in one binary, for macOS 12 or later. Before project(), and not in
+# the cache: there, an existing build folder would keep its old values without a word.
+if(CMAKE_HOST_APPLE)
+    set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64")
+    set(CMAKE_OSX_DEPLOYMENT_TARGET 12.0)
+endif()
+
+project(Heft VERSION 0.6.0 LANGUAGES C CXX)
 
 # Link the C++ runtime statically: the .vst3 does not depend on the Visual C++
 # DLLs and runs on any 64-bit Windows.
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+
+# Clang on Apple Silicon fuses a + b * c into one rounding step, which made Output's default
+# 3.6e-7 dB instead of exactly 0. Turning that off removes one difference with MSVC's build,
+# not all of them: it doesn't promise the same output as on Windows.
+if(APPLE)
+    add_compile_options(-ffp-contract=off)
+endif()
 
 # --- JUCE, downloaded automatically and pinned to a stable release ---------
 include(FetchContent)
@@ -22,8 +36,9 @@ juce_add_plugin(Heft
     COMPANY_NAME                "Remaori"
     PLUGIN_MANUFACTURER_CODE    Rnau
     PLUGIN_CODE                 Hft1
-    FORMATS                     VST3
+    FORMATS                     VST3 AU     # JUCE leaves AU out on Windows
     PRODUCT_NAME                "Heft"
+    BUNDLE_ID                   com.Remaori.Heft
     IS_SYNTH                    FALSE
     NEEDS_MIDI_INPUT            FALSE
     NEEDS_MIDI_OUTPUT           FALSE
@@ -45,6 +60,15 @@ set(HEFT_SOURCES
 target_sources(Heft PRIVATE ${HEFT_SOURCES})
 
 target_include_directories(Heft PRIVATE Source)
+
+# --- Font, compiled into the plugin -------------------------------------------
+# Inter (SIL Open Font License, Fonts/OFL.txt): the same look on Windows and macOS.
+juce_add_binary_data(HeftFonts
+    HEADER_NAME HeftFonts.h
+    NAMESPACE   HeftFonts
+    SOURCES     Fonts/Inter-Medium.ttf Fonts/Inter-Bold.ttf)
+
+target_link_libraries(Heft PRIVATE HeftFonts)
 
 target_compile_definitions(Heft
     PUBLIC
@@ -89,7 +113,12 @@ endif()
 
 # --- Measurement tool (optional, not built by default) ----------------------
 #     cmake --build build --config Release --target HeftMeasure
-juce_add_console_app(HeftMeasure PRODUCT_NAME "HeftMeasure")
+# On macOS it can also load the Audio Unit (an installed one: that's how macOS finds AUs).
+if(APPLE)
+    set(HEFT_MEASURE_AU PLUGINHOST_AU TRUE)
+endif()
+
+juce_add_console_app(HeftMeasure PRODUCT_NAME "HeftMeasure" ${HEFT_MEASURE_AU})
 set_target_properties(HeftMeasure PROPERTIES EXCLUDE_FROM_ALL TRUE)
 
 target_compile_features(HeftMeasure PRIVATE cxx_std_20)
@@ -135,6 +164,7 @@ target_link_libraries(HeftTests
     PRIVATE
         juce::juce_audio_processors
         juce::juce_dsp
+        HeftFonts
     PUBLIC
         juce::juce_recommended_config_flags
         juce::juce_recommended_warning_flags

@@ -3,9 +3,9 @@
 # Sonolint then measures how it sounds against sonolint/baseline.json and comments on
 # the pull request, also when pluginval or HeftMeasure failed. Running this workflow by
 # hand makes a new baseline instead.
-# Pushing a version tag (e.g. v0.4.2) also creates a *draft* GitHub Release with the zipped
-# plugin. Nobody sees a draft until it's published by hand on GitHub, after downloading
-# its zip and testing it (docs/RELEASING.md).
+# Pushing a version tag (e.g. v0.4.2) also creates a *draft* GitHub Release with a zip for
+# Windows and one for macOS, only if both builds passed. Nobody sees a draft until it's
+# published by hand on GitHub, after downloading its zips and testing them (docs/RELEASING.md).
 name: Build
 
 on:
@@ -48,6 +48,48 @@ jobs:
             !build/Heft_artefacts/Release/VST3/*.exp
           if-no-files-found: error
 
+  macos:
+    name: macOS universal
+    runs-on: macos-26   # fixed: with macos-latest, a new Xcode would arrive unannounced
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check that Rosetta is there, to test the Intel code
+        run: arch -x86_64 /usr/bin/true
+
+      - name: Build, validate and measure
+        run: ./build.sh --measure --install-dir "$RUNNER_TEMP/VST3"
+
+      # Zipped here with ditto: uploaded loose, the bundles could lose permissions and their
+      # signatures with them. build.sh installed the AU in the runner's Components folder.
+      # A release publishes this same zip, so it carries the licences too.
+      - name: Zip Heft.vst3, Heft.component and the licences
+        run: |
+          mkdir "$RUNNER_TEMP/Heft"
+          ditto "$RUNNER_TEMP/VST3/Heft.vst3" "$RUNNER_TEMP/Heft/Heft.vst3"
+          ditto "$HOME/Library/Audio/Plug-Ins/Components/Heft.component" "$RUNNER_TEMP/Heft/Heft.component"
+          cp LICENSE THIRD_PARTY_NOTICES.txt "$RUNNER_TEMP/Heft/"
+          ditto -c -k --keepParent "$RUNNER_TEMP/Heft" Heft-macOS-Universal.zip
+
+      # Unzipped the way people will get it: both plugins still signed, nothing missing.
+      - name: Check the zip
+        run: |
+          ditto -x -k Heft-macOS-Universal.zip "$RUNNER_TEMP/unzipped"
+          cd "$RUNNER_TEMP/unzipped/Heft"
+          codesign --verify --deep --strict Heft.vst3
+          codesign --verify --deep --strict Heft.component
+          test -f LICENSE
+          test -f THIRD_PARTY_NOTICES.txt
+
+      - name: Upload the plugins
+        uses: actions/upload-artifact@v7
+        with:
+          name: Heft-macOS-Universal
+          path: Heft-macOS-Universal.zip
+          if-no-files-found: error
+
   sonolint:
     name: Sonolint
     needs: windows
@@ -65,7 +107,7 @@ jobs:
           name: Heft-VST3-Windows-x64
           path: build/vst3
 
-      - uses: Remaori/Sonolint@v0.1.0-rc.1
+      - uses: Remaori/Sonolint@v0.1.0-rc.4
         with:
           plugin: build/vst3/Heft.vst3
 
@@ -86,14 +128,14 @@ jobs:
           name: Heft-VST3-Windows-x64
           path: build/vst3
 
-      - uses: Remaori/Sonolint@v0.1.0-rc.1
+      - uses: Remaori/Sonolint@v0.1.0-rc.4
         with:
           plugin: build/vst3/Heft.vst3
           mode: baseline
 
   release:
     name: Draft release
-    needs: windows
+    needs: [windows, macos]   # if one failed, "Re-run failed jobs" repeats it, then this
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
@@ -137,6 +179,11 @@ jobs:
           name: Heft-VST3-Windows-x64
           path: dist
 
+      - uses: actions/download-artifact@v8
+        with:
+          name: Heft-macOS-Universal
+          path: dist-macos
+
       - name: Create a draft GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -145,20 +192,51 @@ jobs:
           cp LICENSE THIRD_PARTY_NOTICES.txt dist/
           (cd dist && zip -r "../$zip_name" Heft.vst3 LICENSE THIRD_PARTY_NOTICES.txt)
 
+          # Zipped and checked on the macOS runner: only renamed here.
+          mac_zip_name="Heft-$GITHUB_REF_NAME-macOS-Universal.zip"
+          mv dist-macos/Heft-macOS-Universal.zip "$mac_zip_name"
+
           cat > install.md <<'EOF'
+          ## Windows
           VST3 plugin for Windows x64, validated with pluginval (strictness 10).
 
-          ## Install
-          1. Download the `.zip` below and unzip it.
+          1. Download the `…-Windows-x64.zip` below and unzip it.
           2. Copy the `Heft.vst3` folder into a folder your DAW scans for VST3 plugins,
              e.g. `C:\Program Files\Common Files\VST3` (needs admin) or `%USERPROFILE%\VST3`.
           3. Rescan plugins in your DAW (REAPER: Options → Preferences → Plug-ins → VST → Re-scan).
 
-          The plugin is not code-signed. Licensed under the GNU AGPL v3; the source code is in this repository.
-          Third-party licences are in THIRD_PARTY_NOTICES.txt inside the zip.
+          The plugin is not code-signed.
+
+          ## macOS
+          VST3 and Audio Unit plugins for macOS 12 or later, one universal binary for Apple Silicon
+          and Intel, validated with pluginval (strictness 10) and auval. The Intel code is only
+          tested under Rosetta on Apple Silicon, not on an Intel Mac.
+
+          1. Download the `…-macOS-Universal.zip` below and open it: you get a `Heft` folder.
+          2. Copy `Heft.vst3` to `~/Library/Audio/Plug-Ins/VST3`, and `Heft.component` (the Audio
+             Unit, the one Logic and GarageBand use) to `~/Library/Audio/Plug-Ins/Components`.
+             In Finder: Go → Go to Folder… (Shift+Cmd+G) and paste the path.
+          3. Heft isn't notarized by Apple, so macOS blocks plugins downloaded like this one.
+             Before opening your DAW, unblock them: open Terminal and run
+             ```
+             xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/Heft.vst3
+             xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/Components/Heft.component
+             ```
+          4. Open your DAW and rescan plugins. REAPER: Settings → Plug-ins → VST → Re-scan.
+             Logic Pro: Settings → Plug-in Manager → Reset & Rescan Selection. GarageBand looks
+             for them when it opens.
+
+          If your DAW was already open, or you skipped step 3, macOS says that Apple could not
+          verify “Heft.vst3” (or “Heft.component”) is free of malware (older macOS: that it can't
+          be opened), possibly several times. Don't press Move to Trash: press Done (or Cancel),
+          quit the DAW, do step 3 and open it again. “Open Anyway” in System Settings doesn't
+          help with plugins.
+
+          Licensed under the GNU AGPL v3; the source code is in this repository.
+          Third-party licences are in THIRD_PARTY_NOTICES.txt inside each zip.
           EOF
 
           { echo "## What's new"; echo; cat changes.md; echo; cat install.md; } > notes.md
 
-          # --draft: published by hand after testing the zip.
-          gh release create "$GITHUB_REF_NAME" "$zip_name" --draft --verify-tag --title "Heft $GITHUB_REF_NAME" --notes-file notes.md
+          # --draft: published by hand after testing the zips.
+          gh release create "$GITHUB_REF_NAME" "$zip_name" "$mac_zip_name" --draft --verify-tag --title "Heft $GITHUB_REF_NAME" --notes-file notes.md
