@@ -79,7 +79,11 @@ getPluginval() {
     [ -x "$pluginvalExe" ] && return
     step 'Downloading pluginval v1.0.4'
     mkdir -p "$pluginvalDir"
-    curl -fsSL -o "$pluginvalDir/pluginval_macOS.zip" "$pluginvalUrl" || fail "Couldn't download pluginval from $pluginvalUrl"
+    # GitHub's download servers sometimes turn a request down once (e.g. "618 jwt:expired"):
+    # up to 3 tries, each asking GitHub for a fresh link. --retry-all-errors because
+    # --retry alone skips codes like 618 (it needs curl 7.71; macOS 12 has 7.79).
+    curl -fsSL --retry 2 --retry-all-errors --retry-delay 10 -o "$pluginvalDir/pluginval_macOS.zip" "$pluginvalUrl" \
+        || fail "Couldn't download pluginval from $pluginvalUrl"
     unzip -oq "$pluginvalDir/pluginval_macOS.zip" -d "$pluginvalDir"
     [ -x "$pluginvalExe" ] || fail "pluginval not found at $pluginvalExe after unzipping."
 }
