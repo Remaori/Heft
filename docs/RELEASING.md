@@ -29,24 +29,17 @@ build, then makes the draft. If the tag doesn't match the version in `CMakeLists
 
 ## 3. Install the macOS zip as someone new would
 
-Use a second macOS user account (System Settings → Users & Groups) that has never had Heft:
-
-1. Log in to GitHub in its browser (only you can see the draft), open **Releases**, then
-   the draft, and download `Heft-vx.y.z-macOS-Universal.zip`.
-2. Follow only the macOS steps of the draft's notes.
+1. Quit REAPER and GarageBand.
+2. On GitHub, open **Releases**, then the draft, and download
+   `Heft-vx.y.z-macOS-Universal.zip` with the browser, so it arrives blocked by macOS
+   like anyone else's.
+3. Follow only the macOS steps of the draft's notes: they replace
+   `~/Library/Audio/Plug-Ins/VST3/Heft.vst3` and
+   `~/Library/Audio/Plug-Ins/Components/Heft.component` and unblock them.
 
 - [ ] The notes were enough: nothing missing or wrong, and the `xattr` command unblocked Heft.
-- [ ] Heft loads and makes sound in REAPER (VST3 and AU) and in GarageBand (AU).
 
-## 4. Install it in your own account
-
-1. Download the same zip and quit REAPER and GarageBand.
-2. Replace `~/Library/Audio/Plug-Ins/VST3/Heft.vst3` and
-   `~/Library/Audio/Plug-Ins/Components/Heft.component` with the ones from the zip, and run
-   the `xattr` command of the notes.
-3. Open REAPER again.
-
-## 5. Test by hand
+## 4. Test by hand
 
 In REAPER, with the VST3:
 
@@ -69,13 +62,13 @@ In GarageBand (AU):
       REAPER can't check this: its tracks are always at least stereo.
 - [ ] Save a preset: REAPER lists it too (both use `~/Documents/Heft/Presets`).
 
-## 6. Windows
+## 5. Windows
 
 With a Windows PC:
 
 1. Download `Heft-vx.y.z-Windows-x64.zip` from the draft and close REAPER.
 2. Replace `%USERPROFILE%\VST3\Heft.vst3` with the `Heft.vst3` folder from the zip.
-3. Open REAPER and go through the VST3 list of step 5 (Delete sends the file to the
+3. Open REAPER and go through the VST3 list of step 4 (Delete sends the file to the
    Recycle Bin).
 4. Repeat loading the project and the A/B check in JUCE's AudioPluginHost (see "Testing
    in a second host" in the [README](../README.md)).
@@ -89,7 +82,7 @@ the top of the draft's notes before publishing:
 > a DAW on Windows. If something doesn't work, please open an issue. The previous version
 > is still available in Releases.
 
-## 7. Publish, or start over
+## 6. Publish, or start over
 
 - **Everything passed:** on GitHub, edit the draft and press **Publish release**.
 - **Something failed:** delete the draft (Releases → the draft → Delete) and the tag:
