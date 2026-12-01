@@ -107,7 +107,7 @@ jobs:
           name: Heft-VST3-Windows-x64
           path: build/vst3
 
-      - uses: Remaori/Sonolint@v0.1.0-rc.4
+      - uses: Remaori/Sonolint@v0
         with:
           plugin: build/vst3/Heft.vst3
 
@@ -128,7 +128,7 @@ jobs:
           name: Heft-VST3-Windows-x64
           path: build/vst3
 
-      - uses: Remaori/Sonolint@v0.1.0-rc.4
+      - uses: Remaori/Sonolint@v0
         with:
           plugin: build/vst3/Heft.vst3
           mode: baseline
